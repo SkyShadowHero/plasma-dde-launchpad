@@ -18,9 +18,13 @@
 #include <KService>
 #include <KSharedConfig>
 
+#include <algorithm>
+
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
 #include <QDir>
 #include <QDesktopServices>
 #include <QFile>
@@ -36,11 +40,130 @@
 Q_LOGGING_CATEGORY(logIntegration, "org.kde.plasma.launchpad.skyler.integration")
 
 static const char *kIntegrationConfig = "launchpad-integrationrc";
+static const char *kAppletsConfig = "plasma-org.kde.plasma.desktop-appletsrc";
 static const QString kLauncherIconProvider = QStringLiteral("launchpad-icon");
 
 static QString chopDesktopSuffix(const QString &id)
 {
     return id.endsWith(QLatin1String(".desktop")) ? id.left(id.size() - 8) : id;
+}
+
+// Plasma's task manager (and its icon-only/skyler variants) stores pinned apps
+// as a StringList in [Containments][<panel>][Applets][<applet>][Configuration][General].
+static bool isTaskManagerPlugin(const QString &plugin)
+{
+    return plugin == QStringLiteral("org.kde.plasma.taskmanager")
+        || plugin == QStringLiteral("org.kde.plasma.taskmanager.skyler")
+        || plugin == QStringLiteral("org.kde.plasma.icontasks")
+        || plugin == QStringLiteral("org.kde.plasma.icontasks.skyler");
+}
+
+// ShellCorona opens this file with KConfig::SimpleConfig, which is a different
+// KSharedConfig instance from the one we get with the default flags. The two
+// caches do not talk to each other, so always re-read from disk before working
+// with the applet config (the shell writes it through the scripting API).
+static KSharedConfig::Ptr appletsConfig()
+{
+    auto config = KSharedConfig::openConfig(QString::fromLatin1(kAppletsConfig));
+    config->reparseConfiguration();
+    return config;
+}
+
+static QList<KConfigGroup> taskManagerLauncherGroups(const KSharedConfig::Ptr &config)
+{
+    QList<KConfigGroup> groups;
+    const KConfigGroup containments = config->group(QStringLiteral("Containments"));
+    for (const QString &containmentId : containments.groupList()) {
+        const KConfigGroup applets = containments.group(containmentId).group(QStringLiteral("Applets"));
+        for (const QString &appletId : applets.groupList()) {
+            const KConfigGroup applet = applets.group(appletId);
+            if (isTaskManagerPlugin(applet.readEntry(QStringLiteral("plugin"), QString())))
+                groups.append(applet.group(QStringLiteral("Configuration")).group(QStringLiteral("General")));
+        }
+    }
+    return groups;
+}
+
+static QStringList launcherIdsFor(const QString &normalizedDesktopId)
+{
+    return {QStringLiteral("applications:") + normalizedDesktopId,
+            QStringLiteral("application://") + normalizedDesktopId};
+}
+
+static QString jsQuote(const QString &value)
+{
+    QString escaped = value;
+    escaped.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
+    escaped.replace(QLatin1Char('\''), QStringLiteral("\\'"));
+    escaped.replace(QLatin1Char('\n'), QStringLiteral("\\n"));
+    return QLatin1Char('\'') + escaped + QLatin1Char('\'');
+}
+
+static QString jsArray(const QStringList &values)
+{
+    QStringList quoted;
+    quoted.reserve(values.size());
+    for (const QString &value : values)
+        quoted.append(jsQuote(value));
+    return QLatin1Char('[') + quoted.join(QLatin1Char(',')) + QLatin1Char(']');
+}
+
+// Writing the config file from this process is not enough: ShellCorona opens
+// plasma-org.kde.plasma.desktop-appletsrc with KConfig::SimpleConfig, so its
+// in-memory copy stays stale and reloadConfig() only re-broadcasts old values.
+// Let the shell write through its own scripting API instead: Widget::writeConfig()
+// updates both the applet's KConfigGroup and its KConfigLoader (emitting
+// configChanged -> Plasmoid.configuration -> TasksModel.launchers), while
+// reloadConfig() calls Applet::restore() and requests a config sync. That makes
+// the icon appear immediately without restarting plasmashell.
+static void updateTaskManagerLaunchers(const QStringList &removeIds, const QString &addId)
+{
+    const QString script = QStringLiteral(
+        "var types = ['org.kde.plasma.taskmanager', 'org.kde.plasma.taskmanager.skyler',"
+        " 'org.kde.plasma.icontasks', 'org.kde.plasma.icontasks.skyler'];\n"
+        "var removes = %1;\n"
+        "var add = %2;\n"
+        "var ps = panels();\n"
+        "var n = 0;\n"
+        "for (var i = 0; i < ps.length; ++i) {\n"
+        "  for (var t = 0; t < types.length; ++t) {\n"
+        "    var ws = ps[i].widgets(types[t]);\n"
+        "    for (var j = 0; j < ws.length; ++j) {\n"
+        "      var w = ws[j];\n"
+        "      w.currentConfigGroup = ['General'];\n"
+        "      var raw = String(w.readConfig('launchers') || '');\n"
+        "      var parts = raw.length ? raw.split(',') : [];\n"
+        "      var out = [];\n"
+        "      for (var k = 0; k < parts.length; ++k) {\n"
+        "        var s = parts[k];\n"
+        "        if (s.length && removes.indexOf(s) < 0 && out.indexOf(s) < 0) out.push(s);\n"
+        "      }\n"
+        "      if (add.length && out.indexOf(add) < 0) out.push(add);\n"
+        "      w.writeConfig('launchers', out);\n"
+        "      w.reloadConfig();\n"
+        "      ++n;\n"
+        "    }\n"
+        "  }\n"
+        "}\n"
+        "print('launchpad: updated ' + n + ' task manager applets');\n")
+        .arg(jsArray(removeIds), addId.isEmpty() ? QStringLiteral("''") : jsQuote(addId));
+
+    // The applet runs inside plasmashell itself, so a synchronous D-Bus call
+    // would deadlock on the shell's own main thread. asyncCall() avoids that.
+    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.plasmashell"),
+                                                          QStringLiteral("/PlasmaShell"),
+                                                          QStringLiteral("org.kde.PlasmaShell"),
+                                                          QStringLiteral("evaluateScript"));
+    message << script;
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message));
+    QObject::connect(watcher, &QDBusPendingCallWatcher::finished, watcher,
+                     [](QDBusPendingCallWatcher *self) {
+                         if (self->isError())
+                             qCWarning(logIntegration) << "Failed to update task manager applets:" << self->error().message();
+                         else
+                             qCDebug(logIntegration) << "Task manager launcher update script result:" << self->reply().arguments().value(0).toString();
+                         self->deleteLater();
+                     });
 }
 
 DesktopIntegration &DesktopIntegration::instance()
@@ -301,29 +424,87 @@ QString DesktopIntegration::backgroundUrl() const
 
 bool DesktopIntegration::isDockedApp(const QString &desktopId) const
 {
+    const QString normalized = AppsModel::instance().normalizedDesktopId(desktopId);
+    const QStringList ids = launcherIdsFor(normalized);
+    const auto groups = taskManagerLauncherGroups(appletsConfig());
+    for (const KConfigGroup &group : groups) {
+        const QStringList launchers = group.readEntry(QStringLiteral("launchers"), QStringList());
+        if (std::any_of(ids.cbegin(), ids.cend(), [&launchers](const QString &id) { return launchers.contains(id); }))
+            return true;
+    }
+    // Without a task manager applet there is nothing to pin to; keep the
+    // legacy private catalog so the menu still reflects the user's choice.
+    if (!groups.isEmpty())
+        return false;
     return KSharedConfig::openConfig(kIntegrationConfig)->group(QStringLiteral("Dock"))
         .readEntry(QStringLiteral("docked"), QStringList())
-        .contains(AppsModel::instance().normalizedDesktopId(desktopId));
+        .contains(normalized);
 }
 
 void DesktopIntegration::sendToDock(const QString &desktopId)
 {
-    auto group = KSharedConfig::openConfig(kIntegrationConfig)->group(QStringLiteral("Dock"));
-    QStringList list = group.readEntry(QStringLiteral("docked"), QStringList());
     const QString normalized = AppsModel::instance().normalizedDesktopId(desktopId);
-    if (!list.contains(normalized))
-        list.append(normalized);
-    group.writeEntry(QStringLiteral("docked"), list);
-    KSharedConfig::openConfig(kIntegrationConfig)->sync();
+
+    // Mirror into our own catalog as well, so the state survives on setups
+    // where the panel has no task manager applet.
+    auto config = KSharedConfig::openConfig(kIntegrationConfig);
+    auto ownGroup = config->group(QStringLiteral("Dock"));
+    QStringList ownList = ownGroup.readEntry(QStringLiteral("docked"), QStringList());
+    if (!ownList.contains(normalized))
+        ownList.append(normalized);
+    ownGroup.writeEntry(QStringLiteral("docked"), ownList);
+    config->sync();
+
+    // "internal/" entries are launcher folders, not desktop applications.
+    if (normalized.startsWith(QStringLiteral("internal/")))
+        return;
+
+    auto plasmaConfig = appletsConfig();
+    const auto groups = taskManagerLauncherGroups(plasmaConfig);
+    if (groups.isEmpty()) {
+        qCWarning(logIntegration) << "No task manager applet found in" << kAppletsConfig;
+        return;
+    }
+    const QString launcher = QStringLiteral("applications:") + normalized;
+    for (KConfigGroup group : groups) {
+        QStringList launchers = group.readEntry(QStringLiteral("launchers"), QStringList());
+        if (!launchers.contains(launcher))
+            launchers.append(launcher);
+        // Notify makes plasmashell's KConfigWatcher reload the applet config,
+        // which is what actually adds the icon to the panel.
+        group.writeEntry(QStringLiteral("launchers"), launchers, KConfigBase::Notify);
+    }
+    plasmaConfig->sync();
+    // Normalize the legacy "application://" spelling while adding the new entry.
+    updateTaskManagerLaunchers(QStringList{QStringLiteral("application://") + normalized}, launcher);
 }
 
 void DesktopIntegration::removeFromDock(const QString &desktopId)
 {
-    auto group = KSharedConfig::openConfig(kIntegrationConfig)->group(QStringLiteral("Dock"));
-    QStringList list = group.readEntry(QStringLiteral("docked"), QStringList());
-    list.removeAll(AppsModel::instance().normalizedDesktopId(desktopId));
-    group.writeEntry(QStringLiteral("docked"), list);
-    KSharedConfig::openConfig(kIntegrationConfig)->sync();
+    const QString normalized = AppsModel::instance().normalizedDesktopId(desktopId);
+
+    auto config = KSharedConfig::openConfig(kIntegrationConfig);
+    auto ownGroup = config->group(QStringLiteral("Dock"));
+    QStringList ownList = ownGroup.readEntry(QStringLiteral("docked"), QStringList());
+    ownList.removeAll(normalized);
+    ownGroup.writeEntry(QStringLiteral("docked"), ownList);
+    config->sync();
+
+    if (normalized.startsWith(QStringLiteral("internal/")))
+        return;
+
+    auto plasmaConfig = appletsConfig();
+    const auto groups = taskManagerLauncherGroups(plasmaConfig);
+    const QStringList ids = launcherIdsFor(normalized);
+    for (KConfigGroup group : groups) {
+        QStringList launchers = group.readEntry(QStringLiteral("launchers"), QStringList());
+        for (const QString &id : ids)
+            launchers.removeAll(id);
+        group.writeEntry(QStringLiteral("launchers"), launchers, KConfigBase::Notify);
+    }
+    plasmaConfig->sync();
+    if (!groups.isEmpty())
+        updateTaskManagerLaunchers(ids, QString());
 }
 
 bool DesktopIntegration::isOnDesktop(const QString &desktopId) const
