@@ -184,8 +184,14 @@ configure_file(plugin-metadata.json ${CMAKE_CURRENT_BINARY_DIR}/metadata.json CO
 # compiled-in launchpad.compat QML types), so install it alongside the other
 # KDE libraries and make sure the applet can locate it in custom prefixes too.
 install(TARGETS launchpad-compat DESTINATION "${KDE_INSTALL_LIBDIR}")
-set_target_properties(org.kde.plasma.launchpad.skyler PROPERTIES
-    INSTALL_RPATH "\$ORIGIN/../../../../\;\$ORIGIN/../../../..")
+# RPM's check-rpaths rejects any installed RUNPATH containing "$ORIGIN/..".
+# Under /usr the compatibility library is already on the default library path,
+# so only add the relative search path for custom (e.g. ~/.local) prefixes.
+string(REGEX REPLACE "/$" "" _launchpad_install_prefix "${CMAKE_INSTALL_PREFIX}")
+if(NOT _launchpad_install_prefix STREQUAL "/usr")
+    set_target_properties(org.kde.plasma.launchpad.skyler PROPERTIES
+        INSTALL_RPATH "\$ORIGIN/../../../..")
+endif()
 
 set(LAUNCHPAD_PACKAGE_DIR "${CMAKE_INSTALL_PREFIX}/share/plasma/plasmoids/org.kde.plasma.launchpad.skyler")
 install(FILES metadata.json main.xml DESTINATION "${LAUNCHPAD_PACKAGE_DIR}")
