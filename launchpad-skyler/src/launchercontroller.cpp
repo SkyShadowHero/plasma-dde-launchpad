@@ -14,6 +14,7 @@
 #include <QGuiApplication>
 #include <QLoggingCategory>
 #include <QProcess>
+#include <QQuickWindow>
 #include <QTimer>
 
 #include <algorithm>
@@ -162,6 +163,20 @@ void LauncherController::closeAllPopups()
 {
     // Plasma handles popup dismissal when the launcher window deactivates.
     // QML also closes its own folder/context popups on visibleChanged.
+}
+
+QQuickItem *LauncherController::windowBackgroundItem(QObject *window) const
+{
+    auto *quickWindow = qobject_cast<QQuickWindow *>(window);
+    if (!quickWindow || !quickWindow->contentItem())
+        return nullptr;
+
+    const auto children = quickWindow->contentItem()->childItems();
+    for (QQuickItem *child : children) {
+        if (child && child->inherits("PlasmaQuick::DialogBackground"))
+            return child;
+    }
+    return nullptr;
 }
 
 void LauncherController::showHelp()

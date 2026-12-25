@@ -223,6 +223,8 @@ PlasmoidItem {
 
     property var activeMenu: null
     property Component appContextMenuCom: Launchpad.AppItemMenu {}
+    property bool glassPrewarmActive: false
+    property bool glassPrewarmDone: false
     function showContextMenu(obj, model, additionalProps = {}) {
         if (!obj || !launcherWindow.visible)
             return
@@ -478,9 +480,14 @@ PlasmoidItem {
                         launcher.focusLauncherContent()
                     }
                 })
+                if (!launcher.glassPrewarmDone)
+                    glassPrewarmTimer.restart()
             } else {
                 windowSizeSaveTimer.stop()
                 saveWindowSizeNow()
+                glassPrewarmTimer.stop()
+                glassPrewarmDoneTimer.stop()
+                launcher.glassPrewarmActive = false
                 closeContextMenu()
                 confirmUninstallDlg.close()
             }
@@ -510,6 +517,16 @@ PlasmoidItem {
             implicitWidth: 1
             implicitHeight: 1
 
+            // Compile the context-menu effect pipelines while the launcher is
+            // already visible, so the first right-click is not hit by a
+            // one-time shader compilation stall.
+            D.MenuGlassPrewarm {
+                width: 1
+                height: 1
+                z: -1
+                visible: launcher.glassPrewarmActive && launcherWindow.visible
+            }
+
             // Plasma's dialog frame reserves an inner padding around mainItem.
             // The DDE layout is edge-to-edge, so let its content bleed into
             // that padding and fill the whole window card; otherwise the
@@ -517,21 +534,16 @@ PlasmoidItem {
             Item {
                 id: bleedItem
                 objectName: "LauncherBleedItem"
+                // Plasma's window card surface, exposed for the frosted-glass
+                // menus so they still have an opaque backdrop without the
+                // launcher painting a custom window background.
+                property Item windowBackgroundItem:
+                    LauncherController.windowBackgroundItem(launcherWindow)
                 anchors.fill: parent
                 anchors.leftMargin: -launcherWindow.leftPadding
                 anchors.rightMargin: -launcherWindow.rightPadding
                 anchors.topMargin: -launcherWindow.topPadding
                 anchors.bottomMargin: -launcherWindow.bottomPadding
-
-                // DTK window surface: covers the Plasma desktop-theme dialog
-                // frame so the launcher keeps the DTK look in every theme.
-                Rectangle {
-                    anchors.fill: parent
-                    radius: D.DTK.platformTheme.windowRadius
-                    color: D.DTK.window
-                    border.width: 1
-                    border.color: D.DTK.border
-                }
 
                 Loader {
                     id: frameLoader
@@ -576,6 +588,28 @@ PlasmoidItem {
                 }
                 LauncherController.visible = false
             }
+        }
+    }
+
+    Timer {
+        id: glassPrewarmTimer
+        interval: 350
+        repeat: false
+        onTriggered: {
+            if (!launcherWindow.visible || launcher.glassPrewarmDone)
+                return
+            launcher.glassPrewarmActive = true
+            glassPrewarmDoneTimer.restart()
+        }
+    }
+
+    Timer {
+        id: glassPrewarmDoneTimer
+        interval: 1000
+        repeat: false
+        onTriggered: {
+            launcher.glassPrewarmActive = false
+            launcher.glassPrewarmDone = true
         }
     }
 

@@ -27,6 +27,7 @@ qt_add_qml_module(launchpad-compat
         qml/compat/DciIcon.qml
         qml/compat/SearchEdit.qml
         qml/compat/Menu.qml
+        qml/compat/MenuGlassPrewarm.qml
         qml/compat/MenuItem.qml
         qml/compat/MenuSeparator.qml
         qml/compat/ToolButton.qml

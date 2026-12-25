@@ -32,6 +32,13 @@ Popup {
     property real anchorY: 0
     // Item sampled for frosted glass (must not contain the menu itself).
     property Item backdropItem: null
+    // The Plasma window's own card surface, exposed by the launcher backdrop.
+    // It supplies the opaque background the content blur is layered over.
+    readonly property Item windowBackgroundItem:
+        backdropItem && typeof backdropItem.windowBackgroundItem !== "undefined"
+            ? backdropItem.windowBackgroundItem : null
+    readonly property bool hasBackdrop:
+        backdropItem !== null || windowBackgroundItem !== null
     // Extra safe-area margins around the popup window edges.
     property real safeMargin: 12
 
@@ -360,9 +367,67 @@ Popup {
                 }
             }
 
+            // Card base colour. Kept opaque so the blurred content always has
+            // a backdrop to composite over, even when the launcher window
+            // itself does not paint a custom background.
+            Rectangle {
+                anchors.fill: parent
+                radius: Math.max(0, menu.frameRadius)
+                color: menu.surfaceColor
+                antialiasing: true
+            }
+
+            // MultiEffect blurs its whole source item, which would squash the
+            // entire launcher into the menu card. Crop the exact area behind
+            // the card first, then blur that texture.
+            ShaderEffectSource {
+                id: backgroundBlurSource
+                anchors.fill: parent
+                sourceItem: menu.windowBackgroundItem
+                visible: false
+                live: true
+                sourceRect: {
+                    if (!sourceItem)
+                        return Qt.rect(0, 0, 0, 0)
+                    // Mapping cardRoot with card.x/card.y makes this binding
+                    // follow the card's open/close animation.
+                    const p = cardRoot.mapToItem(sourceItem, card.x, card.y)
+                    return Qt.rect(p.x, p.y, card.width, card.height)
+                }
+            }
+
+            ShaderEffectSource {
+                id: backdropBlurSource
+                anchors.fill: parent
+                sourceItem: menu.backdropItem
+                visible: false
+                live: true
+                sourceRect: {
+                    if (!sourceItem)
+                        return Qt.rect(0, 0, 0, 0)
+                    const p = cardRoot.mapToItem(sourceItem, card.x, card.y)
+                    return Qt.rect(p.x, p.y, card.width, card.height)
+                }
+            }
+
             MultiEffect {
                 anchors.fill: parent
-                source: menu.backdropItem
+                source: backgroundBlurSource
+                visible: menu.windowBackgroundItem !== null
+                blurEnabled: true
+                blur: 1.0
+                blurMax: 60
+                blurMultiplier: 1.0
+                saturation: 1.5
+                brightness: menu.isDark ? 0.0 : 0.05
+                autoPaddingEnabled: false
+                maskEnabled: true
+                maskSource: blurMask
+            }
+
+            MultiEffect {
+                anchors.fill: parent
+                source: backdropBlurSource
                 visible: menu.backdropItem !== null
                 blurEnabled: true
                 blur: 1.0
@@ -375,20 +440,11 @@ Popup {
                 maskSource: blurMask
             }
 
-            // Opaque base colour behind everything prevents seeing unblurred source through gaps.
-            Rectangle {
-                anchors.fill: parent
-                radius: Math.max(0, menu.frameRadius)
-                color: menu.surfaceColor
-                antialiasing: true
-                visible: menu.backdropItem === null
-            }
-
             // PopupViewGlass tint sheet.
             Rectangle {
                 anchors.fill: parent
                 radius: Math.max(0, menu.frameRadius)
-                color: menu.backdropItem !== null
+                color: menu.hasBackdrop
                     ? (menu.isDark ? Qt.rgba(0.10, 0.10, 0.10, 0.32) : Qt.rgba(1, 1, 1, 0.56))
                     : menu.surfaceColor
                 antialiasing: true

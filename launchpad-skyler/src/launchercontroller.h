@@ -7,6 +7,7 @@
 
 #include <QFont>
 #include <QObject>
+#include <QQuickItem>
 #include <QQmlEngine>
 #include <QtQml/qqml.h>
 
@@ -52,6 +53,7 @@ public:
     Q_INVOKABLE void showHelp();
     Q_INVOKABLE void setCurrentFrameToWindowedFrame();
     Q_INVOKABLE void toggle();
+    Q_INVOKABLE QQuickItem *windowBackgroundItem(QObject *window) const;
 
 Q_SIGNALS:
     void currentFrameChanged();

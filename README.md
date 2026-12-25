@@ -90,6 +90,16 @@ The repository follows the same packaging layout as `Animated-plasma-task`:
 Use `launchpad-skyler/Messages.sh` to refresh the `.pot` template and place
 per-locale catalogs in `launchpad-skyler/po/<lang>/LC_MESSAGES/`.
 
+The build does not compile catalogs: `CMakeLists.txt` installs the `*.mo`
+files from `po/` as-is. After editing a `.po` file, regenerate the binary
+catalog and commit it together with the `.po`:
+
+```sh
+cd launchpad-skyler/po/<lang>/LC_MESSAGES
+msgfmt --check -o plasma_applet_org.kde.plasma.launchpad.skyler.mo \
+    plasma_applet_org.kde.plasma.launchpad.skyler.po
+```
+
 ## Credits
 
 The QML structure and icon assets are ported from

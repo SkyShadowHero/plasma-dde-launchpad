@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 23:45+0800\n"
+"POT-Creation-Date: 2026-12-25 17:55+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -31,6 +31,21 @@ msgstr "添加到自启动"
 msgctxt "@action:inmenu"
 msgid "Configure Launchpad..."
 msgstr "配置启动器..."
+
+#: qml/compat/SearchEdit.qml:1
+msgctxt "@action:inmenu"
+msgid "Copy"
+msgstr "复制"
+
+#: qml/compat/SearchEdit.qml:1
+msgctxt "@action:inmenu"
+msgid "Cut"
+msgstr "剪切"
+
+#: qml/compat/SearchEdit.qml:1
+msgctxt "@action:inmenu"
+msgid "Delete"
+msgstr "删除"
 
 #: qml/AppItemMenu.qml:1
 msgctxt "@action:inmenu"
@@ -62,10 +77,20 @@ msgctxt "@action:inmenu"
 msgid "Open"
 msgstr "打开"
 
+#: qml/compat/SearchEdit.qml:1
+msgctxt "@action:inmenu"
+msgid "Paste"
+msgstr "粘贴"
+
 #: qml/AppItemMenu.qml:1
 msgctxt "@action:inmenu"
 msgid "Pin to Frequently Used"
 msgstr "固定到常用应用"
+
+#: qml/compat/SearchEdit.qml:1
+msgctxt "@action:inmenu"
+msgid "Redo"
+msgstr "重做"
 
 #: qml/AppItemMenu.qml:1
 msgctxt "@action:inmenu"
@@ -87,6 +112,11 @@ msgctxt "@action:inmenu"
 msgid "Remove from startup"
 msgstr "取消自启动"
 
+#: qml/compat/SearchEdit.qml:1
+msgctxt "@action:inmenu"
+msgid "Select All"
+msgstr "全选"
+
 #: qml/AppItemMenu.qml:1
 msgctxt "@action:inmenu"
 msgid "Send to desktop"
@@ -106,6 +136,11 @@ msgstr "按分类排序"
 msgctxt "@action:inmenu"
 msgid "Sort by name"
 msgstr "按名称排序"
+
+#: qml/compat/SearchEdit.qml:1
+msgctxt "@action:inmenu"
+msgid "Undo"
+msgstr "撤销"
 
 #: qml/AppItemMenu.qml:1 qml/DummyAppItemMenu.qml:1
 msgctxt "@action:inmenu"
@@ -151,6 +186,11 @@ msgstr "文档"
 msgctxt "@info:tooltip"
 msgid "Home"
 msgstr "主文件夹"
+
+#: qml/windowed/AppListView.qml:1
+msgctxt "@info:tooltip"
+msgid "Jump to category"
+msgstr "跳转到分类"
 
 #: qml/windowed/AppListView.qml:1
 msgctxt "@info:tooltip"
@@ -306,3 +346,7 @@ msgstr "通用"
 msgctxt "@title:window"
 msgid "Uninstall Application"
 msgstr "卸载应用"
+
+#: src/models/appsmodel.cpp:1
+msgid "Others"
+msgstr "其他"

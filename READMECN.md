@@ -82,6 +82,15 @@ sudo cmake --build build --target uninstall
 使用 `launchpad-skyler/Messages.sh` 更新 `.pot` 模板，翻译文件放在
 `launchpad-skyler/po/<lang>/LC_MESSAGES/`。
 
+构建过程不会编译翻译目录：`CMakeLists.txt` 直接安装 `po/` 下已有的 `*.mo`。
+因此修改 `.po` 后必须重新生成二进制目录并一起提交：
+
+```sh
+cd launchpad-skyler/po/<lang>/LC_MESSAGES
+msgfmt --check -o plasma_applet_org.kde.plasma.launchpad.skyler.mo \
+    plasma_applet_org.kde.plasma.launchpad.skyler.po
+```
+
 ## 致谢
 
 QML 结构与图标资源移植自
