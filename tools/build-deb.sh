@@ -33,7 +33,7 @@ fi
 missing=()
 for pkg in build-essential cmake extra-cmake-modules gettext dpkg-dev \
            libkf6config-dev libkf6i18n-dev libkf6service-dev \
-           libkf6kio-dev libkf6kiconthemes-dev libkf6kcmutils-dev \
+           libkf6kio-dev libkf6iconthemes-dev libkf6kcmutils-dev \
            libplasma-dev; do
     if ! dpkg -s "$pkg" >/dev/null 2>&1; then
         missing+=("$pkg")

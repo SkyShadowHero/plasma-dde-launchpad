@@ -89,7 +89,7 @@ AppsModel::AppsModel(QObject *parent)
         const QByteArray data = group.readEntry(QString::fromLatin1(key), QByteArray());
         const QJsonObject obj = QJsonDocument::fromJson(data).object();
         QVariantMap map;
-        for (auto it = obj.cbegin(); it != obj.cend(); ++it)
+        for (auto it = obj.constBegin(); it != obj.constEnd(); ++it)
             map.insert(it.key(), it.value().toVariant());
         return map;
     };
