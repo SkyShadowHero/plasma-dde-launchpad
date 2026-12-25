@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+    http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="icon" type="String">
+            <label>The name of the icon used in the compact representation.</label>
+            <default>start-here-kde-symbolic</default>
+        </entry>
+        <entry name="menuLabel" type="String">
+            <label>Text label for the panel button.</label>
+            <default></default>
+        </entry>
+        <entry name="currentFrame" type="String">
+            <label>Last used launcher frame: FullscreenFrame or WindowedFrame.</label>
+            <default>WindowedFrame</default>
+        </entry>
+        <entry name="iconScaleFactor" type="Double">
+            <label>Icon scale factor for the fullscreen grid (0.5 - 1.0).</label>
+            <default>1.0</default>
+        </entry>
+        <entry name="categoryType" type="Int">
+            <label>Windowed sorting mode: 0 = Alphabetary, 1 = DDECategory, 2 = FreeCategory.</label>
+            <default>0</default>
+        </entry>
+        <entry name="autoRecommend" type="Bool">
+            <label>Enable automatic recommendations in Frequently Used.</label>
+            <default>false</default>
+        </entry>
+        <entry name="centerPopup" type="Bool">
+            <label>Open the launcher centred on the screen edge instead of above the launcher button.</label>
+            <default>true</default>
+        </entry>
+        <entry name="windowWidth" type="Int">
+            <label>Remembered width of the windowed launcher (0 = default 612). Written automatically when the window is resized.</label>
+            <default>0</default>
+        </entry>
+        <entry name="windowHeight" type="Int">
+            <label>Remembered height of the windowed launcher (0 = default 666). Written automatically when the window is resized.</label>
+            <default>0</default>
+        </entry>
+        <entry name="hideOnWindowDeactivate" type="Bool">
+            <label>Hide the launcher when it loses focus.</label>
+            <default>true</default>
+        </entry>
+        <entry name="showRecentlyOpened" type="Bool">
+            <label>Show the Recently Opened row below Frequently Used.</label>
+            <default>true</default>
+        </entry>
+        <entry name="showNewAppIndicator" type="Bool">
+            <label>Show an indicator dot on newly installed applications.</label>
+            <default>true</default>
+        </entry>
+        <entry name="cardSize" type="Int">
+            <label>Size of app cards in Frequently Used and Recently Opened in pixels (64-128).</label>
+            <default>100</default>
+            <min>64</min>
+            <max>128</max>
+        </entry>
+        <entry name="rightPanelWidth" type="Int">
+            <label>Default/minimum width of the right-hand usage panel (Frequently Used and Recently Opened) in pixels (320-900).</label>
+            <default>600</default>
+            <min>320</min>
+            <max>900</max>
+        </entry>
+        <entry name="searchByDesktopId" type="Bool">
+            <label>Allow searching by desktop file ID.</label>
+            <default>true</default>
+        </entry>
+        <entry name="excludeAppIdList" type="StringList">
+            <label>Application IDs hidden from the launcher.</label>
+            <default></default>
+        </entry>
+        <entry name="pinned" type="StringList">
+            <label>Applications pinned to Frequently Used.</label>
+            <default></default>
+        </entry>
+        <entry name="dontRecommend" type="StringList">
+            <label>Applications excluded from automatic recommendations.</label>
+            <default></default>
+        </entry>
+        <entry name="removedRecent" type="StringList">
+            <label>Applications removed from Recently Installed.</label>
+            <default></default>
+        </entry>
+    </group>
+</kcfg>

@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 SkyShadowHero
+// SPDX-License-Identifier: GPL-3.0-or-later
+import QtQuick 2.15
+
+Rectangle {
+    color: "transparent"
+    border.width: 1
+    border.color: Qt.rgba(0, 0, 0, 0.1)
+}

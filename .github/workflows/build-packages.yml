@@ -1,0 +1,192 @@
+name: Build packages
+
+# Build the three distributable packages on their native distros:
+#   .deb  -> Ubuntu 26.04 runner (matches the Kubuntu 26.04 target)
+#   .rpm  -> Fedora 43 container
+#   .pkg.tar.zst -> Arch Linux container (makepkg needs a non-root user)
+#
+# On a tag push the packages are also attached to the GitHub Release.
+on:
+  push:
+    tags:
+      - '*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: packages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify VERSION matches tag
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag against VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version="$(<VERSION)"
+          tag="${GITHUB_REF_NAME}"
+          if [[ "$tag" != "$version" ]]; then
+            echo "::error::Tag '$tag' does not match VERSION '$version'"
+            exit 1
+          fi
+          if [[ ! -f "release-notes/${tag}.md" ]]; then
+            echo "::error::Missing release notes: release-notes/${tag}.md"
+            exit 1
+          fi
+          echo "Tag $tag matches VERSION $version"
+
+  deb:
+    name: DEB (Ubuntu 26.04 / amd64)
+    needs: verify
+    runs-on: ubuntu-26.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake extra-cmake-modules gettext \
+            file dpkg-dev \
+            qt6-base-dev qt6-declarative-dev qt6-svg-dev \
+            libkf6config-dev libkf6i18n-dev libkf6service-dev \
+            libkf6kio-dev libkf6kiconthemes-dev libkf6kcmutils-dev \
+            libplasma-dev plasma-workspace-dev
+
+      - name: Build .deb
+        run: bash tools/build-deb.sh
+
+      - name: Upload .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: deb-ubuntu-amd64
+          path: build-deb/*.deb
+          if-no-files-found: error
+
+  rpm:
+    name: RPM (Fedora 43 / x86_64)
+    needs: verify
+    runs-on: ubuntu-26.04
+    container: fedora:43
+    steps:
+      # actions/checkout needs git inside the container.
+      - name: Install git
+        run: dnf -y install git
+
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          dnf -y install \
+            rpm-build gcc-c++ cmake extra-cmake-modules gettext \
+            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel \
+            kf6-kconfig-devel kf6-ki18n-devel kf6-kservice-devel \
+            kf6-kio-devel kf6-kiconthemes-devel kf6-kcmutils-devel \
+            libplasma-devel plasma-workspace-devel
+
+      - name: Build .rpm
+        run: bash tools/build-rpm.sh
+
+      - name: Upload .rpm
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpm-fedora-x86_64
+          # No directory wildcard before the filename: upload-artifact keeps
+          # the hierarchy after the first wildcard, so `RPMS/*/*.rpm` would
+          # land as `x86_64/foo.rpm` instead of a flat file.
+          path: build-rpm/RPMS/x86_64/*.rpm
+          if-no-files-found: error
+
+  arch:
+    name: Arch (.pkg.tar.zst / x86_64)
+    needs: verify
+    runs-on: ubuntu-26.04
+    container: archlinux:base-devel
+    steps:
+      # makepkg is only installed with base-devel; git is needed by checkout.
+      - name: Install git
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --needed --noconfirm git
+
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        # Full PKGBUILD depends + makedepends: makepkg validates runtime
+        # dependencies even when no --syncdeps is passed, and the container
+        # has no desktop profile to pull the runtime-only packages in.
+        run: |
+          pacman -S --needed --noconfirm \
+            base-devel fakeroot zstd gettext cmake extra-cmake-modules \
+            qt6-base qt6-declarative qt6-svg \
+            plasma-workspace libplasma \
+            kservice ki18n kconfig kiconthemes kio kcmutils \
+            kirigami
+
+      - name: Prepare non-root builder
+        run: |
+          useradd -m -s /bin/bash builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+
+      - name: Build .pkg.tar.zst
+        # makepkg refuses to run as root, so use the unprivileged builder user.
+        run: runuser -u builder -- env HOME=/home/builder bash "$GITHUB_WORKSPACE/tools/build-arch.sh"
+
+      - name: Upload .pkg.tar.zst
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-x86_64
+          path: build-arch/*.pkg.tar.zst
+          if-no-files-found: error
+
+  release:
+    name: Attach packages to Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [deb, rpm, arch]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: |
+          cd dist
+          # Defensive: flatten any artifact that was stored in a subdirectory
+          # so `gh release upload dist/*` can pick it up as well.
+          find . -mindepth 2 -type f -exec mv -n {} . \;
+          find . -mindepth 1 -type d -empty -delete
+          sha256sum *.deb *.rpm *.pkg.tar.zst > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          notes_file="release-notes/${tag}.md"
+          if [[ ! -f "$notes_file" ]]; then
+            echo "::error::Missing release notes: $notes_file"
+            exit 1
+          fi
+
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+            gh release edit "$tag" --notes-file "$notes_file"
+          else
+            gh release create "$tag" dist/* --title "$tag" --notes-file "$notes_file"
+          fi

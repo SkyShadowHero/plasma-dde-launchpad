@@ -1,0 +1,308 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 23:45+0800\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: qml/windowed/BottomBar.qml:1
+msgctxt "@action:button"
+msgid "More"
+msgstr "更多"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Add to startup"
+msgstr "添加到自启动"
+
+#: main.qml:1
+msgctxt "@action:inmenu"
+msgid "Configure Launchpad..."
+msgstr "配置启动器..."
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Disable display scaling"
+msgstr "禁用显示缩放"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Don't Recommend"
+msgstr "不再推荐"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Edit"
+msgstr "编辑"
+
+#: qml/windowed/SideBar.qml:1
+msgctxt "@action:inmenu"
+msgid "Free sorting"
+msgstr "自由排序"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Move to Top"
+msgstr "置顶"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Open"
+msgstr "打开"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Pin to Frequently Used"
+msgstr "固定到常用应用"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Remove"
+msgstr "移除"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Remove from desktop"
+msgstr "从桌面移除"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Remove from dock"
+msgstr "从任务栏移除"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Remove from startup"
+msgstr "取消自启动"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Send to desktop"
+msgstr "发送到桌面"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Send to dock"
+msgstr "发送到任务栏"
+
+#: qml/windowed/SideBar.qml:1
+msgctxt "@action:inmenu"
+msgid "Sort by category"
+msgstr "按分类排序"
+
+#: qml/windowed/SideBar.qml:1
+msgctxt "@action:inmenu"
+msgid "Sort by name"
+msgstr "按名称排序"
+
+#: qml/AppItemMenu.qml:1 qml/DummyAppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Uninstall"
+msgstr "卸载"
+
+#: qml/AppItemMenu.qml:1
+msgctxt "@action:inmenu"
+msgid "Unpin from Frequently Used"
+msgstr "从常用应用取消固定"
+
+#: main.qml:1
+msgctxt "@info"
+msgid "Are you sure you want to uninstall \"%1\"?"
+msgstr "确定要卸载“%1”吗？"
+
+#: qml/FullscreenFrame.qml:1 qml/windowed/SearchResultView.qml:1
+msgctxt "@info"
+msgid "No search results"
+msgstr "没有搜索结果"
+
+#: qml/FullscreenFrame.qml:1 qml/windowed/BottomBar.qml:1
+msgctxt "@info:placeholder"
+msgid "Search"
+msgstr "搜索"
+
+#: qml/windowed/SideBar.qml:1
+msgctxt "@info:tooltip"
+msgid "Control Center"
+msgstr "控制中心"
+
+#: qml/windowed/SideBar.qml:1
+msgctxt "@info:tooltip"
+msgid "Desktop"
+msgstr "桌面"
+
+#: qml/windowed/SideBar.qml:1
+msgctxt "@info:tooltip"
+msgid "Documents"
+msgstr "文档"
+
+#: qml/windowed/SideBar.qml:1
+msgctxt "@info:tooltip"
+msgid "Home"
+msgstr "主文件夹"
+
+#: qml/windowed/AppListView.qml:1
+msgctxt "@info:tooltip"
+msgid "Jump to letter"
+msgstr "跳转到字母"
+
+#: main.qml:1
+msgctxt "@info:tooltip"
+msgid "Launchpad"
+msgstr "启动器"
+
+#: qml/windowed/SideBar.qml:1
+msgctxt "@info:tooltip"
+msgid "Pictures"
+msgstr "图片"
+
+#: qml/windowed/BottomBar.qml:1
+msgctxt "@info:tooltip"
+msgid "Power"
+msgstr "电源"
+
+#: main.qml:1
+msgctxt "@info:tooltip"
+msgid "Search and launch applications"
+msgstr "搜索并启动应用"
+
+#: qml/windowed/SideBar.qml:1
+msgctxt "@info:tooltip"
+msgid "Sorting Mode"
+msgstr "排序方式"
+
+#: qml/FullscreenFrame.qml:1
+msgctxt "@info:tooltip"
+msgid "Window Mode"
+msgstr "窗口模式"
+
+#: ConfigGeneral.qml:1
+msgctxt "@info:unit"
+msgid "px"
+msgstr "像素"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Chat"
+msgstr "社交"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Development"
+msgstr "开发"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Games"
+msgstr "游戏"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Graphics"
+msgstr "图形"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Internet"
+msgstr "网络"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Music"
+msgstr "音乐"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Office"
+msgstr "办公"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Others"
+msgstr "其他"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Reading"
+msgstr "阅读"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "System"
+msgstr "系统"
+
+#: main.qml:1
+msgctxt "@item:inlistbox category"
+msgid "Video"
+msgstr "影音"
+
+#: ConfigGeneral.qml:1
+msgctxt "@label:spinbox"
+msgid "App card size:"
+msgstr "应用卡片大小："
+
+#: ConfigGeneral.qml:1
+msgctxt "@option:check"
+msgid "Allow searching by desktop file ID"
+msgstr "允许按桌面文件 ID 搜索"
+
+#: ConfigGeneral.qml:1
+msgctxt "@option:check"
+msgid "Disable automatic recommendations in Frequently Used"
+msgstr "在常用应用中禁用自动推荐"
+
+#: ConfigGeneral.qml:1
+msgctxt "@option:check"
+msgid "Hide launcher when it loses focus"
+msgstr "失去焦点时隐藏启动器"
+
+#: ConfigGeneral.qml:1
+msgctxt "@option:check"
+msgid "Open the launcher centred on the screen edge"
+msgstr "在屏幕边缘居中打开启动器"
+
+#: ConfigGeneral.qml:1
+msgctxt "@option:check"
+msgid "Show Recently Opened"
+msgstr "显示最近打开"
+
+#: ConfigGeneral.qml:1
+msgctxt "@option:check"
+msgid "Show indicator dot on newly installed applications"
+msgstr "在新安装的应用上显示指示点"
+
+#: qml/windowed/SearchResultView.qml:1
+msgctxt "@title"
+msgid "All Apps"
+msgstr "全部应用"
+
+#: qml/windowed/FrequentlyUsedView.qml:1
+msgctxt "@title"
+msgid "Frequently Used"
+msgstr "常用应用"
+
+#: qml/windowed/RecentlyOpenedView.qml:1
+msgctxt "@title"
+msgid "Recently Opened"
+msgstr "最近打开"
+
+#: config.qml:1
+msgctxt "@title:tab"
+msgid "General"
+msgstr "通用"
+
+#: main.qml:1
+msgctxt "@title:window"
+msgid "Uninstall Application"
+msgstr "卸载应用"

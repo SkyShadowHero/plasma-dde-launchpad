@@ -1,0 +1,33 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "a1233456333@163.com",
+                "Name": "SkyShadowHero",
+                "Name[zh_CN]": "天影大侠"
+            },
+            {
+                "Email": "uniontech@deepin.org",
+                "Name": "deepin-linux",
+                "Name[zh_CN]": "deepin-linux"
+            }
+        ],
+        "BugReportUrl": "https://github.com/SkyShadowHero/plasma-dde-launchpad/issues",
+        "Category": "Application Launchers",
+        "Description": "DDE Launchpad ported to KDE Plasma 6, with full-screen and windowed start menu",
+        "Description[zh_CN]": "移植到 KDE Plasma 6 的 DDE 启动器，支持全屏与窗口模式",
+        "EnabledByDefault": true,
+        "Icon": "start-here-kde",
+        "Id": "org.kde.plasma.launchpad.skyler",
+        "License": "GPL-3.0-or-later",
+        "Name": "DDE Launchpad",
+        "Name[zh_CN]": "DDE 启动器",
+        "Name[zh_TW]": "DDE 啟動器",
+        "Website": "https://github.com/SkyShadowHero/plasma-dde-launchpad"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}
