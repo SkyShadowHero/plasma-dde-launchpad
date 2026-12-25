@@ -63,5 +63,5 @@ The applet is installed as org.kde.plasma.launchpad.skyler and named
 %{_datadir}/plasma/plasmoids/org.kde.plasma.launchpad.skyler/
 
 %changelog
-* Wed Dec 24 2026 SkyShadowHero <a1233456333@163.com> - 1.0.0-1
+* Wed Dec 24 2026 SkyShadowHero <a1233456333@163.com> - 0.0.1-1
 - feat: initial release — Plasma 6 port of the Deepin DDE Launchpad
