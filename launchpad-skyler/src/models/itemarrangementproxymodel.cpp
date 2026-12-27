@@ -12,6 +12,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLoggingCategory>
+#include <QSet>
 #include <QTimer>
 
 Q_LOGGING_CATEGORY(logArrangement, "org.kde.plasma.launchpad.skyler.arrangement")
@@ -166,38 +167,32 @@ void ItemArrangementProxyModel::save()
 void ItemArrangementProxyModel::syncWithApps()
 {
     const auto &apps = AppsModel::instance();
-    QStringList known;
-    for (const auto &entry : apps.entries())
-        known << entry.desktopId;
+    const auto &entries = apps.entries();
 
-    // Add newly installed applications, remove uninstalled ones.
-    for (int i = 0; i < m_topPages.size(); ++i) {
-        const auto page = m_topPages.at(i);
-        for (const auto &id : page) {
-            if (id.startsWith(kInternalFolderPrefix)) {
-                const int fid = folderKey(id).toInt();
-                const int fi = folderIndex(fid);
-                if (fi < 0) {
-                    m_topPages[i].removeAll(id);
-                    --i;
-                    continue;
-                }
-                for (auto &fp : m_folders[fi].pages) {
-                    for (int j = fp.size() - 1; j >= 0; --j) {
-                        if (!known.contains(fp.at(j)))
-                            fp.removeAt(j);
-                    }
-                }
-                normalizePages(m_folders[fi].pages);
-            } else if (!known.contains(id)) {
-                m_topPages[i].removeAll(id);
-                --i;
+    // An empty application list usually means the app index has not finished
+    // loading (or failed to load). Never wipe the saved arrangement in that case.
+    if (entries.isEmpty())
+        return;
+
+    QSet<QString> known;
+    known.reserve(entries.size());
+    for (const auto &entry : entries)
+        known.insert(entry.desktopId);
+
+    // Remove uninstalled apps from folder pages and drop folders left empty.
+    // Iterate backwards by index: removing elements while iterating a stale copy
+    // (or holding iterators across mutations) corrupts indices and reads out of bounds.
+    for (int fi = m_folders.size() - 1; fi >= 0; --fi) {
+        auto &folderPages = m_folders[fi].pages;
+        for (auto &fp : folderPages) {
+            for (int j = fp.size() - 1; j >= 0; --j) {
+                if (!known.contains(fp.at(j)))
+                    fp.removeAt(j);
             }
         }
-    }
-    for (int fi = m_folders.size() - 1; fi >= 0; --fi) {
+        normalizePages(folderPages);
         bool hasItems = false;
-        for (const auto &p : m_folders.at(fi).pages) {
+        for (const auto &p : std::as_const(folderPages)) {
             if (!p.isEmpty()) {
                 hasItems = true;
                 break;
@@ -207,23 +202,38 @@ void ItemArrangementProxyModel::syncWithApps()
             m_folders.removeAt(fi);
     }
 
-    QStringList placed;
-    for (const auto &page : qAsConst(m_topPages)) {
-        for (const auto &id : page)
-            placed << id;
+    // Remove uninstalled apps and references to deleted folders from top pages.
+    for (auto &page : m_topPages) {
+        for (int j = page.size() - 1; j >= 0; --j) {
+            const QString &id = page.at(j);
+            const bool keep = id.startsWith(kInternalFolderPrefix)
+                ? folderIndex(folderKey(id).toInt()) >= 0
+                : known.contains(id);
+            if (!keep)
+                page.removeAt(j);
+        }
     }
-    for (const auto &folder : qAsConst(m_folders)) {
+
+    // Collect every already-placed id (top pages and folders) to find new apps.
+    QSet<QString> placed;
+    for (const auto &page : std::as_const(m_topPages)) {
+        for (const auto &id : page)
+            placed.insert(id);
+    }
+    for (const auto &folder : std::as_const(m_folders)) {
         for (const auto &page : folder.pages) {
             for (const auto &id : page)
-                placed << id;
+                placed.insert(id);
         }
     }
 
     QStringList missing;
-    for (const auto &id : known) {
-        if (!placed.contains(id))
-            missing << id;
+    for (const auto &entry : entries) {
+        if (!placed.contains(entry.desktopId))
+            missing << entry.desktopId;
     }
+    if (m_topPages.isEmpty())
+        m_topPages.append(QStringList());
     for (const auto &id : missing) {
         if (m_topPages.last().size() >= kMaxItemsPerPage)
             m_topPages.append(QStringList());
